@@ -1,5 +1,17 @@
 # 更新日志
 
+## 1.2.0-3（实验预发布）
+
+### 新增
+
+- 新增 `agent_decisions`、`agent_outcomes`、`agent_policy_versions` 表与 `AgentDecisionStore`（`db.agent`），支撑主插件 v2.0 处置复盘、回滚、自动 upheld 与策略版本化；
+- 新增 `agent_messages`（按群稳定单调 `seq` + 30 天自动清理）与 `agent_topics`（`candidate → active → drifting → retired` 生命周期状态机）；
+- `memories` 表安全补列（`topic_id`、`source_seqs`、`confidence`、`pinned`、`status`），新增中文 bigram 混合检索 `searchHybrid`、软失效 `softInvalidate` 与 Mem0 式旧记忆自动软失效 `supersedeSimilar`。
+
+### 兼容性
+
+- 老库启动自动建表与安全 `ALTER TABLE` 补列，无需手工迁移；实验分支 `exp/v2.0`，可按 tag `v1.2.0-3` 回滚。
+
 ## 1.1.0
 
 由 `@nestim/koishi-plugin-qqgm-memory` 改名并合并统一数据库。
