@@ -256,6 +256,23 @@ test('历史消息库（稳定 seq + bigram 检索）、话题生命周期状态
     assert.equal(latest.length, 1);
     assert.equal(latest[0].source_seqs, '21-35');
     assert.match(latest[0].content, /周六晚上八点/);
+
+    // 防自我污染护栏：source=reflection 优先级低于 manual，且驳回后不再重复写回
+    db.memory.add(scope, { content: '群内约定每天十点静音', category: '群规', label: '手动 · 群规', source: 'manual' });
+    db.memory.add(scope, { content: '群内约定每天十点静音提醒', category: '对话纠错', label: '对话反思 · 对话纠错', source: 'reflection' });
+    const ranked = db.memory.searchHybrid(scope, '每天十点静音', { limit: 5, now });
+    assert.equal(ranked[0].source, 'manual');
+    const reflRow = ranked.find((x) => x.source === 'reflection');
+    assert.ok(reflRow);
+    const rev = db.memory.rejectReflection(reflRow.id, { operator: 'webui' });
+    assert.equal(rev.ok, true);
+    const blocked = db.memory.add(scope, { content: '群内约定每天十点静音提醒', category: '对话纠错', label: '对话反思 · 对话纠错', source: 'reflection' });
+    assert.equal(blocked, '');
+    assert.ok(db.memory.listReflections({ groupId: '10001' }).some((x) => x.id === reflRow.id && !x.active));
+    // 反向恢复：1 -> 0 解除禁重写并重新激活
+    const restored = db.memory.restoreReflection(reflRow.id, { operator: 'webui' });
+    assert.equal(restored.ok, true);
+    assert.ok(db.memory.listReflections({ groupId: '10001' }).some((x) => x.id === reflRow.id && x.active));
   } finally {
     cleanup();
   }

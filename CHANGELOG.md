@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.2.0-4（实验预发布）
+
+### 新增
+
+- **反思记忆防自我污染护栏与双向恢复（Issue #9）**：
+  - `memories` 表安全补列 `source`（`manual` / `auto` / `reflection`），新增 `reflection_rejections` 防重写指纹表；
+  - `searchHybrid` 对 `source='reflection'` 降权（×0.72）、对 `manual` 提权（×1.12），保证反思优先级永远低于人工录入；
+  - 新增 `listReflections`、`rejectReflection`（软失效并记录指纹防重复写回）与 `restoreReflection`（恢复生效并解除禁重写）。
+
 ## 1.2.0-3（实验预发布）
 
 ### 新增

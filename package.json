@@ -1,6 +1,6 @@
 {
   "name": "@nestim/koishi-plugin-qqgm-sqlite",
-  "version": "1.2.0-3",
+  "version": "1.2.0-4",
   "description": "QQGM 统一数据库与记忆库管理：记忆库、黑名单、违禁词/强关键词/白名单词统一存储，监控数据仍由 qqgm-monitor 独立管理。",
   "main": "index.js",
   "files": [
