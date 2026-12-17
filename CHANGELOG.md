@@ -1,5 +1,25 @@
 # 更新日志
 
+## 1.2.0
+
+正式版：统一库从「记忆 / 黑名单 / 词库」扩展为 Agent 数据底座（收口 1.2.0-1 ~ 1.2.0-4 全部实验迭代，详见下方各预发布条目）。
+
+### 新增
+
+- **Agent 决策与结果持久化**：新增 `agent_decisions`、`agent_outcomes`、`agent_policy_versions` 表与 `AgentDecisionStore`（`db.agent`），支撑处置复盘、可回滚决策、宽限期自动 `upheld` 与策略版本化；
+- **群消息与话题**：新增 `agent_messages`（按群稳定单调 `seq`，默认 30 天自动清理）与 `agent_topics`（`candidate → active → drifting → retired` 生命周期状态机）；
+- **混合记忆检索**：`memories` 补列 `topic_id` / `source_seqs` / `confidence` / `pinned` / `status` / `source`，新增中文 bigram 混合检索 `searchHybrid`、软失效 `softInvalidate` 与 Mem0 式旧记忆自动软失效 `supersedeSimilar`；
+- **反思记忆防自我污染与双向恢复**：`source` 区分 `manual` / `auto` / `reflection`，检索时反思降权（×0.72）、人工提权（×1.12）；新增 `reflection_rejections` 指纹表与 `listReflections` / `rejectReflection` / `restoreReflection`，支持一键撤销并禁止同类结论重写、随时恢复。
+
+### 兼容性
+
+- 老库启动自动建表并安全 `ALTER TABLE` 补列，无需手工迁移；
+- 配套主插件 `2.0.0`（Agent 决策 / 反思能力）与 WebUI `1.2.0`（处置复盘、反思记忆卡片）；主插件 `1.7.2+` 仍可只使用记忆 / 黑名单 / 词库。
+
+### 测试
+
+- 全量测试通过。
+
 ## 1.2.0-4（实验预发布）
 
 ### 新增
