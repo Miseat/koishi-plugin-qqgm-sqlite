@@ -36,7 +36,7 @@ MD / 配置行为。
 npm i @nestim/koishi-plugin-qqgm-sqlite
 ```
 
-主插件要求 `>= 1.7.2`。
+主插件要求 `>= 1.7.2`；Agent 决策 / 反思相关表需要主插件 `2.0.0+`（配合 WebUI `1.2.0+` 可在「处置复盘」页查看）。
 
 ## 配置
 
@@ -79,6 +79,21 @@ memdb migrate          再执行一次旧数据迁移（已迁过的会跳过）
 词库不在插件里迁移；主插件启用统一库后会把当前 `bannedWords` /
 `strongKeywords` / `groupRules` 同步进库，WebUI 里仍然编辑原配置。
 
+## Agent 数据表（主插件 2.0.0+）
+
+主插件 v2.0 的 Agent 数据也写进同一个 SQLite：
+
+| 表 | 内容 |
+| --- | --- |
+| `agent_messages` | 群历史消息，按群稳定单调 `seq`，默认保留 30 天 |
+| `agent_topics` | 话题生命周期（`candidate → active → drifting → retired`） |
+| `agent_decisions` | AI 管控 / 群管决策与状态（`dry_run` / `pending_approval` / `executed` / `revoked` / `upheld` 等） |
+| `agent_outcomes` | 决策的后续结果、撤销与驳回原因 |
+| `agent_policy_versions` | 风控策略版本快照，支持差异对比与安全回滚 |
+| `reflection_rejections` | 被管理员撤销的反思记忆指纹，阻止同类错误结论再次写回 |
+
+记忆条目按 `source` 区分 `manual` / `auto` / `reflection`：检索时人工录入提权（×1.12）、反思记忆降权（×0.72），保证模型自己的反思永远压不过人工约定。
+
 ## 对外接口
 
 主插件和 WebUI 通过运行时探测：
@@ -89,7 +104,8 @@ ctx.root.get('qqgmDb')
 
 提供：
 
-- `memory`：`render / add / commit / search / deleteByKeyword / list / listAll / stats / update / remove`
+- `memory`：`render / add / commit / search / searchHybrid / deleteByKeyword / list / listAll / stats / update / remove / softInvalidate / supersedeSimilar / listReflections / rejectReflection / restoreReflection`
+- `agent`：`recordDecision / getDecision / addOutcome / listOutcomes / listDecisions / autoUpholdPending / getUserRiskHistory / savePolicyVersion / getActivePolicyVersion / listPolicyVersions / rollbackPolicyVersion / recordMessage / searchMessages / pruneMessages / updateTopicState / listTopics / stats`
 - `listBlacklist / addBlacklist / removeBlacklist / isBlacklisted`
 - `getWordRules / syncWordRules / replaceWordRules`
 - `stats / migrateLegacy / close`
