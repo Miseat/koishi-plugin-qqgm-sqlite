@@ -277,3 +277,51 @@ test('历史消息库（稳定 seq + bigram 检索）、话题生命周期状态
     cleanup();
   }
 });
+
+test('记忆压缩 commit：兼容 Markdown 块与纯正文删除并记录 lastCommitRemoved', () => {
+  const { db, cleanup } = tempDb();
+  try {
+    const scope = { kind: 'group', id: '20001' };
+    db.memory.add(scope, { content: '旧自动记忆A', label: '自动归纳 · 偏好立场', category: '偏好立场' });
+    db.memory.add(scope, { content: '旧自动记忆B', label: '自动归纳 · 偏好立场', category: '偏好立场' });
+    db.memory.add(scope, { content: '手动保留记忆', label: '用户 100', category: '其他' });
+
+    const rendered = db.memory.render(scope);
+    const blocks = rendered.trim().split(/\r?\n\s*---\s*\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const autoBlocks = blocks.filter((b) => b.includes('自动归纳'));
+    assert.equal(autoBlocks.length, 2);
+
+    const written = db.memory.commit(scope, {
+      add: '合并后的偏好立场记忆',
+      remove: autoBlocks,
+      label: '自动归纳',
+      category: '偏好立场',
+    });
+    assert.equal(typeof written, 'string');
+    assert.match(written, /合并后的偏好立场记忆/);
+    assert.equal(db.memory.lastCommitRemoved, 2);
+
+    const remaining = db.memory.list(scope);
+    assert.equal(remaining.length, 2);
+    const afterRender = db.memory.render(scope);
+    assert.ok(!afterRender.includes('旧自动记忆A'));
+    assert.ok(!afterRender.includes('旧自动记忆B'));
+    assert.ok(afterRender.includes('合并后的偏好立场记忆'));
+    assert.ok(afterRender.includes('手动保留记忆'));
+
+    // 纯正文 remove 同样兼容删除
+    db.memory.commit(scope, {
+      add: '再次合并后的记忆',
+      remove: ['合并后的偏好立场记忆', '合并后的偏好立场记忆'],
+      label: '自动归纳',
+      category: '偏好立场',
+    });
+    assert.equal(db.memory.lastCommitRemoved, 1);
+    assert.equal(db.memory.list(scope).length, 2);
+    assert.ok(!db.memory.render(scope).includes('合并后的偏好立场记忆'));
+    assert.ok(db.memory.render(scope).includes('再次合并后的记忆'));
+    assert.ok(db.memory.render(scope).includes('手动保留记忆'));
+  } finally {
+    cleanup();
+  }
+});
