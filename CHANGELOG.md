@@ -1,5 +1,24 @@
 # 更新日志
 
+## 1.2.1
+
+正式版（收口 `1.2.1-1`，closes #2）。
+
+### 修复
+
+- **修复整理/压缩记忆时 SQLite 旧记录只增不删（closes #2）**：
+  - `lib/db.js` 新增 `extractMemoryBody()`，在 `MemoryStore.commit()` 删除旧条目时自动剥离 `## 时间 · 标签\n` Markdown 标题头（同时兼容完整 Markdown 块与纯正文两种入参）；
+  - 改为去重后按 `hash` 或 `content` 精确匹配删除，并用 `BEGIN / COMMIT / ROLLBACK` 事务包裹 `DELETE + INSERT` 保证原子性；
+  - 记录 `this.lastCommitRemoved` 供主插件准确统计真实删除条数（返回值格式保持 100% 兼容）。
+
+### 兼容性
+
+- 100% 向后兼容 `1.2.0`，无表结构变更；回滚可执行 `git checkout v1.2.0` 或重装 `@nestim/koishi-plugin-qqgm-sqlite@1.2.0`。
+
+### 测试
+
+- 新增 `render() -> split -> commit(remove)` 删除闭环与纯正文 `remove` 测试，全量 7/7 通过。
+
 ## 1.2.1-1（实验预发布）
 
 > 实验分支 `exp/v1.2.1`（refs #2），可按 tag `v1.2.1-1` 回滚，未发布正式版。
